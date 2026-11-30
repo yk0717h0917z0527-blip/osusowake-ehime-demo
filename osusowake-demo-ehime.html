@@ -6,6 +6,8 @@
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <style>
 /* Layout: 左にデモの案内パネル、右にスマホ実寸のアプリ画面。狭い画面ではアプリ→案内の縦積み */
 :root{
@@ -350,6 +352,11 @@ input,select,textarea{font:inherit;color:inherit}
 .camf .c2{top:0;right:0;border-left:0;border-bottom:0;border-radius:0 18px 0 0}
 .camf .c3{bottom:0;left:0;border-right:0;border-top:0;border-radius:0 0 0 18px}
 .camf .c4{bottom:0;right:0;border-left:0;border-top:0;border-radius:0 0 18px 0}
+.camf video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none}
+.camf.live video{display:block}
+.camf.live .qr{display:none}
+.scanmsg{margin:0;min-height:1.5em;font-size:13px;color:var(--cam-ink)}
+.scanmsg.warn{color:#FFD27A}
 .scanline{position:absolute;left:14px;right:14px;height:3px;background:var(--g);box-shadow:0 0 12px var(--g);top:20%;animation:scan 2.2s ease-in-out infinite alternate}
 @keyframes scan{to{top:80%}}
 .cam p{margin:0;font-size:13.5px;opacity:.9}
@@ -1556,6 +1563,15 @@ function photo(kinds){
     <g transform="translate(122 34) scale(.72) rotate(10 50 50)">${V[b]}</g>
     <g transform="translate(56 10) scale(1)">${V[a]}</g></svg>`;
 }
+/* 実際に読み取れるQRコード（農家の「今日の受け入れ」に表示）。ライブラリが読み込めないときは見た目だけの qr() */
+const CHECKIN_QR='osusowake:checkin:job1';
+function qrReal(text){
+  if(!window.qrcode)return qr(42);
+  const q=qrcode(0,'M');q.addData(text);q.make();
+  const n=q.getModuleCount();let p='';
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))p+=`M${c} ${r}h1v1h-1z`;
+  return `<svg class="qr" viewBox="-4 -4 ${n+8} ${n+8}" shape-rendering="crispEdges" aria-label="チェックイン用QRコード"><rect x="-4" y="-4" width="${n+8}" height="${n+8}" fill="#fff"/><path d="${p}" fill="#000"/></svg>`;
+}
 function qr(seed){
   const n=25;let r=seed;const rnd=()=>(r=(r*1103515245+12345)&0x7fffffff)/0x7fffffff;
   const inF=(x,y)=>(x<8&&y<8)||(x>n-9&&y<8)||(x<8&&y>n-9);
@@ -1681,6 +1697,8 @@ const MD_RE=/(?<![\d/.:])(\d{1,2})\/(\d{1,2})(?![\d/])(\([月火水木金土日]
 const YMD_RE=/2026年(\d{1,2})月(\d{1,2})日/g;
 function shiftText(t){
   t=t.replace(YMD_RE,(a,m,d)=>{const r=new Date(2026,m-1,+d+DOFF);return `${r.getFullYear()}年${r.getMonth()+1}月${r.getDate()}日`});
+  /* 「10月29日（木）」のような漢字の書き方も、曜日つきならずらす（農家ホームなど） */
+  t=t.replace(/(\d{1,2})月(\d{1,2})日（([月火水木金土日])）/g,(a,m,d)=>{m=+m;d=+d;if(m<8||m>12||d<1||d>31)return a;const r=realOf(m+'/'+d);return `${r.getMonth()+1}月${r.getDate()}日（${rwd(r)}）`});
   return t.replace(MD_RE,(a,m,d,w)=>{m=+m;d=+d;if(m<8||m>12||d<1||d>31)return a;const r=realOf(m+'/'+d);return `${r.getMonth()+1}/${r.getDate()}`+(w?`(${rwd(r)})`:'')});
 }
 const SHIFTED=new WeakMap();
@@ -2263,11 +2281,11 @@ V_.schedule=()=>{
 
 V_.checkin=()=>({ids:['P-06 チェックイン','6 オフライン対応','9.2 広告を出さない画面'],tabs:false,dark:true,
   header:`<div class="bar-title" style="background:var(--cam);color:var(--cam-ink);border:0">${BACK}<h2>チェックイン</h2></div>`,
-  body:`<div class="cam"><div class="camf">${qr(42)}<span class="c c1"></span><span class="c c2"></span><span class="c c3"></span><span class="c c4"></span><span class="scanline"></span></div>
-    <h2>農家さんのQRコードを読み取ってください</h2><p>たかはし農園・作業小屋前</p></div>
+  body:`<div class="cam"><div class="camf"><video playsinline muted autoplay></video>${qr(42)}<span class="c c1"></span><span class="c c2"></span><span class="c c3"></span><span class="c c4"></span><span class="scanline"></span></div>
+    <h2>農家さんのQRコードを読み取ってください</h2><p>たかはし農園・作業小屋前</p><p class="scanmsg" id="scanmsg" role="status" aria-live="polite"></p></div>
     <div class="pad"><div class="geo">${ic('pin')}<div><b>位置情報を確認しました</b><small>たかはし農園から約180m（500m以内）</small></div></div>
     <p class="fine">電波が弱い場所でも、チェックインの記録は端末に保存され、つながったときに送信されます。今日の募集内容とQRは端末に保存ずみです。</p></div>`,
-  cta:`<button class="btn" data-act="docheckin">${ic('camera')}読み取る（デモ）</button>`});
+  cta:`<button class="btn" data-act="docheckin">${ic('camera')}QRなしでデモを進める</button>`});
 
 V_.checkedin=()=>({ids:['P-06 チェックイン','8.2 保険の適用期間','C-07 緊急連絡'],tabs:false,
   header:titleBar('お手伝い中'),
@@ -2985,6 +3003,7 @@ V_.stann=()=>{S.stNt.forEach(n=>{if(n.go==='stann')n.u=false});
 };
 
 /* ================= 農家モードの画面 ================= */
+/* 天候アラート（雨の予報）はデモ用の固定表示。気象庁のデータ（WX）には依存せず、常に表示する。日付は shiftText が開いた日に合わせる */
 V_.fhome=()=>{
   const w=S.applicants.filter(a=>a.st==='wait'),next=S.posts.filter(p=>p.st==='公開中');
   return{ids:['6 高齢の農家さんでも使える（大きな文字・高コントラスト）','C-05 天候アラート','F-05 応募者管理','F-06 当日の受け入れ'],
@@ -3098,7 +3117,7 @@ V_.today=()=>{
   header:homeBar('当日の受け入れ'),
   body:`<div class="pad">
     <div class="sechd"><b>10/31(土) みかんの収穫と選果</b></div>
-    <div class="qrcard">${qr(42)}<b>参加者にこのQRコードを読み取ってもらいます</b><small>電波が弱くても表示できるよう、端末に保存してあります</small></div>
+    <div class="qrcard">${qrReal(CHECKIN_QR)}<b>参加者にこのQRコードを読み取ってもらいます</b><small>電波が弱くても表示できるよう、端末に保存してあります</small></div>
     <div class="prog"><b>${n}/${a.length}</b><span>名が到着（受付 8:30〜）</span></div>
     <div class="arrive">${a.map(([nm,t])=>`<div><span class="av sm">${nm[0]}</span><span>${nm}<small>${t?`${t} チェックイン`:'まだ到着していません'}</small></span>${t?`<span class="pill g">${ic('check')}到着</span>`:`<button class="minibtn" data-act="fmmsg:${nm}">${ic('chat')}連絡</button>`}</div>`).join('')}</div>
     <button class="toggle" data-go="fmcontacts"><div><b>参加者の氏名・緊急連絡先</b><small>当日の前後だけ見ることができます</small></div>${ic('chev')}</button>
@@ -3398,6 +3417,42 @@ function harvestRain(){
     app.appendChild(p);setTimeout(()=>p.remove(),2800)}
 }
 function skel(){S.loading=true;render();clearTimeout(skel.t);skel.t=setTimeout(()=>{S.loading=false;render({stagger:true})},320)}
+/* ===== QRコードの読み取り（参加者のチェックイン） =====
+   端末のカメラ（HTTPS が必要）で、農家の「今日の受け入れ」に出るQRコードを読み取る。読み取れたら、デモ用ボタンと同じ流れでチェックインする */
+const SCAN={stream:null,timer:0,done:false,badAt:0};
+function scanMsg(t,warn){const m=document.getElementById('scanmsg');if(m){m.textContent=t;m.classList.toggle('warn',!!warn)}}
+function scanStop(){clearInterval(SCAN.timer);SCAN.timer=0;if(SCAN.stream){SCAN.stream.getTracks().forEach(t=>t.stop());SCAN.stream=null}}
+function scanTick(v,cv,cx){
+  if(SCAN.done||!v.isConnected||v.readyState<2||!v.videoWidth)return;
+  const k=Math.min(1,480/v.videoWidth);cv.width=Math.round(v.videoWidth*k);cv.height=Math.round(v.videoHeight*k);
+  cx.drawImage(v,0,0,cv.width,cv.height);
+  const im=cx.getImageData(0,0,cv.width,cv.height),r=window.jsQR&&jsQR(im.data,im.width,im.height,{inversionAttempts:'dontInvert'});
+  if(!r||!r.data)return;
+  const t=r.data.trim();
+  if(t===CHECKIN_QR){
+    SCAN.done=true;clearInterval(SCAN.timer);v.pause();scanMsg('読み取れました');
+    const b=app.querySelector('[data-act="docheckin"]');if(b)b.click();else{S.checkinAt=Date.now();replace('checkedin')}
+  }else if(Date.now()-SCAN.badAt>1500){
+    SCAN.badAt=Date.now();scanMsg(t.startsWith('osusowake:checkin:')?'この募集のQRコードではありません':'チェックイン用のQRコードではありません',true)}
+}
+async function scanStart(){
+  scanStop();SCAN.done=false;
+  const f=app.querySelector('.camf'),v=f&&f.querySelector('video');if(!v)return;
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){scanMsg('この環境ではカメラを使えません（https:// で開いてください）。下のボタンで進めます',true);return}
+  if(!window.jsQR){scanMsg('読み取りの部品を読み込めませんでした。下のボタンで進めます',true);return}
+  scanMsg('カメラを起動しています…');
+  try{
+    const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+    if(!v.isConnected||cur().split(':')[0]!=='checkin'){st.getTracks().forEach(t=>t.stop());return}
+    SCAN.stream=st;v.muted=true;v.srcObject=st;await v.play();
+    f.classList.add('live');scanMsg('枠の中にQRコードを入れてください');
+    const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
+    SCAN.timer=setInterval(()=>scanTick(v,cv,cx),160);
+  }catch(e){
+    console.warn('カメラを起動できませんでした',e);
+    scanMsg(e&&e.name==='NotAllowedError'?'カメラの使用が許可されていません。ブラウザで許可するか、下のボタンで進めます':e&&e.name==='NotFoundError'?'カメラが見つかりません。下のボタンで進めます':'カメラを起動できませんでした。下のボタンで進めます',true);
+  }
+}
 function render(opts={}){
   const key=cur(),[name,arg]=key.split(':');
   const prev=document.getElementById('scroll'),keep=key===lastKey&&prev?prev.scrollTop:0;
@@ -3424,6 +3479,7 @@ function render(opts={}){
   moAfter(name,sc,opts);
   if(v.after)v.after();
   initMaps();
+  if(name==='checkin')scanStart();else scanStop();
   clearInterval(timerId);
   if(name==='checkedin'){const tick=()=>{const t=document.getElementById('timer');if(!t)return;const s=Math.floor((Date.now()-S.checkinAt)/1000)+67;t.textContent=[s/3600,s/60%60,s%60].map(x=>String(Math.floor(x)).padStart(2,'0')).join(':')};tick();timerId=setInterval(tick,1000)}
   renderGuide(v,name);
