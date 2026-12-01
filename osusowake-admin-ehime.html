@@ -1,5 +1,5 @@
 <meta charset="utf-8">
-<title>おすそわけ収穫 運営管理</title>
+<title>おすそわけ収穫 iyo-link 運営管理</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -442,7 +442,7 @@ details.tbl summary{cursor:pointer;font-size:12.5px;color:var(--ink-2);font-weig
   <aside class="side" id="side" aria-label="運営メニュー">
     <div class="brand">
       <span class="logo" id="logo"></span>
-      <div><b>おすそわけ収穫</b><small>運営管理・愛媛パイロット</small></div>
+      <div><b>おすそわけ収穫 iyo-link</b><small>運営管理・愛媛パイロット</small></div>
       <button class="menubtn" data-act="menu" aria-expanded="false" aria-controls="nav" id="menubtn"></button>
     </div>
     <nav class="nav" id="nav"></nav>
@@ -1191,7 +1191,7 @@ function render(anim){
   if(fid&&!anim){const el=document.getElementById(fid);if(el&&el!==document.activeElement){el.focus({preventScroll:true});if(sel&&el.setSelectionRange){try{el.setSelectionRange(sel[0],sel[1])}catch(e){}}}}
   if(S.drawer)renderDrawer();
 }
-function go(view){S.view=view;S.csv=null;S.tkNote='';S.tkSt='';$('#side').classList.remove('open');$('#menubtn').setAttribute('aria-expanded','false');render(true);window.scrollTo({top:0,behavior:RM.matches?'auto':'smooth'});document.title=`${TITLES[view]}｜おすそわけ収穫 運営管理`}
+function go(view){S.view=view;S.csv=null;S.tkNote='';S.tkSt='';$('#side').classList.remove('open');$('#menubtn').setAttribute('aria-expanded','false');render(true);window.scrollTo({top:0,behavior:RM.matches?'auto':'smooth'});document.title=`${TITLES[view]}｜おすそわけ収穫 iyo-link 運営管理`}
 function countUp(){
   document.querySelectorAll('[data-count]').forEach(el=>{const to=+el.dataset.count,dec=+el.dataset.dec;if(RM.matches)return;const t0=performance.now(),dur=700;
     const step=t=>{const p=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-p,3);el.textContent=fmtV(to*e,dec);if(p<1)requestAnimationFrame(step)};requestAnimationFrame(step)});
@@ -1343,7 +1343,7 @@ function renderLogin(){
     <button class="btn" style="height:44px" data-act="lgVerify" ${L.code.join('').length===6?'':'disabled'}>確認してログイン</button>
     <button class="linkbtn" style="justify-content:center" data-act="lgFill">デモ用のコードを入れる</button>`;
   else body=`<div style="text-align:center"><div class="spin" aria-hidden="true"></div><p style="margin:8px 0 0">確認しています…</p></div>`;
-  el.innerHTML=`<div class="lcard"><div class="brand"><span class="logo">${ic('leaf')}</span><div><b>おすそわけ収穫</b><small>運営管理・愛媛パイロット</small></div></div>${steps}${body}
+  el.innerHTML=`<div class="lcard"><div class="brand"><span class="logo">${ic('leaf')}</span><div><b>おすそわけ収穫 iyo-link</b><small>運営管理・愛媛パイロット</small></div></div>${steps}${body}
     <ul class="lnotes"><li>${ic('lock')}<span>管理画面は、パスワードと認証アプリのコードの2つがそろったときだけ入れます</span></li><li>${ic('clock')}<span>30分操作がないと自動でログアウトします</span></li><li>${ic('list')}<span>ログインと操作はすべて記録に残ります</span></li></ul>
     <button class="linkbtn" style="justify-content:center" data-act="lgClose">ログイン画面を閉じてダッシュボードに戻る</button></div>`;
 }
@@ -1435,6 +1435,6 @@ document.addEventListener('keydown',e=>{
     if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}
 });
 
-document.title='おすそわけ収穫 運営管理';
+document.title='おすそわけ収穫 iyo-link 運営管理';
 render(true);
 </script>

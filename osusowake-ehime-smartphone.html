@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#13A35A">
-<title>おすそわけ収穫 愛媛版</title>
+<title>おすそわけ収穫 iyo-link 愛媛版</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -3522,7 +3522,7 @@ function render(opts={}){
 }
 function renderGuide(v,name){
   const active=name==='search'&&S.mapView?'map':name;
-  guide.innerHTML=`<button class="guide-close" data-gclose>${ic('x')}閉じる</button><div class="brand"><span class="logo">${ic('sprout')}</span><div><h1>おすそわけ収穫</h1><p>収穫お手伝いマッチングアプリ・MVPデモ（愛媛県版）</p></div></div>
+  guide.innerHTML=`<button class="guide-close" data-gclose>${ic('x')}閉じる</button><div class="brand"><span class="logo">${ic('sprout')}</span><div><h1>おすそわけ収穫 iyo-link</h1><p>収穫お手伝いマッチングアプリ・MVPデモ（愛媛県版）</p></div></div>
   <p class="lead">収穫期の人手が足りない農家さんと、野菜を必要とする人を「収穫のお手伝い」でつなぎます。お礼は現金ではなく、規格外野菜のおすそわけです。</p>
   <div class="gbox"><p class="glabel">表示するモード</p><div class="modesw"><button class="${S.mode==='user'?'on':''}" data-act="mode:user">参加者</button><button class="${S.mode==='farm'?'on':''}" data-act="mode:farm">農家</button></div></div>
   <div class="gbox"><p class="glabel">画面を選ぶ</p><div class="jumps">${SCREENS[S.mode].map(([k,t])=>`<button class="${k===active?'on':''}" data-jump="${k}">${t}${ic('chev')}</button>`).join('')}</div></div>
