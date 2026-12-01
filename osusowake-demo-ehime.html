@@ -1671,6 +1671,8 @@ const starsN=n=>`<span class="stars-s">${[1,2,3,4,5].map(i=>STAR.replace('class=
 const myCount=name=>(S.reviews[name]||[]).filter(r=>r.mine).length;
 const J=id=>JOBS.find(j=>j.id==id);
 const fd=d=>`${d}(${DOW[d]})`;
+/* 今月を基準にした月の数字（0=今月、-1=先月） */
+const monthOf=n=>new Date(TODAY0.getFullYear(),TODAY0.getMonth()+n,1).getMonth()+1;
 const dur=j=>{const m=t=>{const[a,b]=t.split(':');return +a*60+ +b};const x=m(j.end)-m(j.time);return `${Math.floor(x/60)}時間${x%60?x%60+'分':''}`};
 /* 参加時間とお礼の量。veg = [品目, お礼の量（参加時間に関係なく全員同じ）, 単位, イラスト, イラスト1個ぶんの量] */
 const tm=t=>{const[a,b]=t.split(':');return +a*60+ +b};
@@ -1711,6 +1713,8 @@ function shiftNode(root){
 }
 new MutationObserver(ms=>ms.forEach(m=>m.type==='characterData'?shiftNode(m.target):m.addedNodes.forEach(shiftNode)))
   .observe(document.documentElement,{subtree:true,childList:true,characterData:true});
+/* 開いたまま日付をまたいだら、自動で読み込み直して日付を更新する */
+setInterval(()=>{if(new Date().toDateString()!==TODAY0.toDateString())location.reload()},60000);
 
 /* ===== 募集の自動生成 =====
    募集が少ない日に、農家さんの募集をもとに自動で募集をつくる。開いた日によって組み合わせが変わる */
@@ -1734,7 +1738,7 @@ new MutationObserver(ms=>ms.forEach(m=>m.type==='characterData'?shiftNode(m.targ
 /* ===== 市場価格（e-Stat 小売物価統計調査・松山市） =====
    PRICES は tools/update_prices.py が e-Stat から取り込んで書き換える（キー不要）。品目の単価 × お礼の量で換算する */
 /* PRICES:BEGIN（tools/update_prices.py が自動で書き換えます。手で編集しないでください） */
-const PRICES={"city":"松山市","latest":"2026年9月","fetched":"2026-11-05","files":["000040515971","000040506177","000040491191","000040475815","000040463443","000040456703","000040445830","000040427931","000040413189","000040401296"],"source":"政府統計の総合窓口（e-Stat）小売物価統計調査（動向編）主要品目の都市別小売価格","items":{"みかん":{"p":781,"m":"2026年9月"},"さつまいも":{"p":709,"m":"2026年9月"},"キウイフルーツ":{"p":1310,"m":"2026年9月"},"柿":{"p":683,"m":"2025年12月"},"さといも":{"p":913,"m":"2026年9月"},"だいこん":{"p":294,"m":"2026年9月"},"ほうれんそう":{"p":1806,"m":"2026年9月"},"キャベツ":{"p":229,"m":"2026年9月"},"はくさい":{"p":379,"m":"2026年9月"},"たまねぎ":{"p":348,"m":"2026年9月"},"にんじん":{"p":428,"m":"2026年9月"},"じゃがいも":{"p":532,"m":"2026年9月"},"ブロッコリー":{"p":888,"m":"2026年9月"},"なす":{"p":767,"m":"2026年9月"},"トマト":{"p":997,"m":"2026年9月"},"きゅうり":{"p":810,"m":"2026年9月"}}};
+const PRICES={"city":"松山市","latest":"2026年10月","fetched":"2026-12-01","files":["000040527019"],"source":"政府統計の総合窓口（e-Stat）小売物価統計調査（動向編）主要品目の都市別小売価格","items":{"みかん":{"p":765,"m":"2026年10月"},"さつまいも":{"p":700,"m":"2026年10月"},"キウイフルーツ":{"p":1349,"m":"2026年10月"},"柿":{"p":715,"m":"2026年10月"},"さといも":{"p":784,"m":"2026年10月"},"だいこん":{"p":276,"m":"2026年10月"},"ほうれんそう":{"p":1882,"m":"2026年10月"},"キャベツ":{"p":422,"m":"2026年10月"},"はくさい":{"p":471,"m":"2026年10月"},"たまねぎ":{"p":342,"m":"2026年10月"},"にんじん":{"p":465,"m":"2026年10月"},"じゃがいも":{"p":511,"m":"2026年10月"},"ブロッコリー":{"p":951,"m":"2026年10月"},"なす":{"p":1039,"m":"2026年10月"},"トマト":{"p":937,"m":"2026年10月"},"きゅうり":{"p":923,"m":"2026年10月"}}};
 /* PRICES:END */
 /* [品目名の照合, e-Stat の品目, 1個・1本・1束あたりの kg] */
 const PMAP=[[/みかん|伊予柑/,'みかん'],[/さつまいも/,'さつまいも'],[/キウイ/,'キウイフルーツ',.1],[/柿/,'柿',.25],[/里芋|さといも/,'さといも'],[/間引き菜/,'ほうれんそう',.2],[/大根|だいこん/,'だいこん',1],[/なす/,'なす',.1]];
@@ -2364,7 +2368,7 @@ V_.mypage=()=>({ids:['P-08 もらった野菜','P-09 お気に入り農家','C-0
     <div class="vegcard">${photo(['mikan','sweetpotato'])}<span class="lb">もらった野菜（これまでの合計）</span>
       <span class="kg num"><span data-count="14.6">14.6</span><small>kg</small></span>
       <span class="yen">市場価格で約8,420円ぶん <span>（目安）</span></span>
-      <div class="vbars"><div><i style="height:30%"></i>8月</div><div><i style="height:55%"></i>9月</div><div><i style="height:100%"></i>10月</div></div></div>
+      <div class="vbars"><div><i style="height:30%"></i>${monthOf(-2)}月</div><div><i style="height:55%"></i>${monthOf(-1)}月</div><div><i style="height:100%"></i>${monthOf(0)}月</div></div></div>
     <div class="statrow"><div class="stat"><b>${Math.floor(S.me.hours)}<small>時間</small></b><span>お手伝い時間</span></div><div class="stat"><b>${pct(S.me.g,S.me.b)}</b><span>好評価率</span></div><div class="stat"><b>0<small>pt</small></b><span>ペナルティ</span></div></div>
     <div class="sechd"><b>お気に入り農家</b><small>新着の募集を通知します</small></div>
     <div class="favs"><button data-go="farm:たかはし農園"><span class="av">た</span>たかはし農園</button><button data-go="farm:砥部キウイ園"><span class="av warm">砥</span>砥部キウイ園</button><button data-go="farm:東温いも畑"><span class="av amber">東</span>東温いも畑</button></div>
@@ -3293,14 +3297,14 @@ const FMTPL=['集合場所に着いていますか？','作業小屋の前でお
 const FMFEE=300;
 /* [日付,曜日,募集,チェックイン,種類,欠席,名簿の人数（保険）] */
 const FMBILL=[['10/3','土','みかんの収穫と選果',0,'stop',0,0],['10/10','土','みかんの収穫と選果',5,'first',0,5],['10/17','土','里芋掘りと泥落とし',4,'',1,5],['10/24','土','みかんの収穫と選果',6,'',0,6]];
-V_.fmbill=()=>{const sum=FMBILL.reduce((a,x)=>a+(x[4]?0:x[3]*FMFEE),0),ins=FMBILL.reduce((a,x)=>a+(x[6]?insFee(x[6]):0),0);
+V_.fmbill=()=>{const sum=FMBILL.reduce((a,x)=>a+(x[4]?0:x[3]*FMFEE),0),ins=FMBILL.reduce((a,x)=>a+(x[6]?insFee(x[6]):0),0),mb=realOf('10/17').getMonth()+1;
   return{ids:['追加 利用明細（保険料＋フェーズ2の利用料）','追加 保険料は農家さん負担（基本＋人数分）','追加 利用料はチェックインした人数で計算'],tabs:false,header:titleBar('利用明細'),
   body:`<div class="pad">
-    <div class="fmtotal"><span>10月分のお支払い（保険料）</span><b>${ins.toLocaleString()}円</b><small>利用料はいまは無料です（もし有料だったら +${sum.toLocaleString()}円）</small></div>
-    <div class="sechd"><b>10月の保険料</b><small>基本${INS.base.toLocaleString()}円＋1人${INS.per}円（仮）</small></div>
+    <div class="fmtotal"><span>${mb}月分のお支払い（保険料）</span><b>${ins.toLocaleString()}円</b><small>利用料はいまは無料です（もし有料だったら +${sum.toLocaleString()}円）</small></div>
+    <div class="sechd"><b>${mb}月の保険料</b><small>基本${INS.base.toLocaleString()}円＋1人${INS.per}円（仮）</small></div>
     <div class="fmlines">${FMBILL.map(([d,w,t,n,k,abs,r])=>`<div class="fmline ${r?'':'off'}"><span class="bd"><b>${d}</b>${rwd(realOf(d))}</span><span><b>${t}</b><small>${r?`名簿 ${r}名：${INS.base.toLocaleString()}円＋${INS.per}円×${r}名${abs?`<br>欠席${abs}名も保険を手配したため対象`:''}`:'前日17:00までに中止したため対象外'}</small></span><em>${r?insFee(r).toLocaleString()+'円':'0円'}</em></div>`).join('')}</div>
     <div class="fmphase">${ic('fmbill')}<span>利用料はフェーズ2から（予定）<br><b>いまは無料です</b></span></div>
-    <div class="sechd"><b>10月の利用料（試算）</b><small>1人 ${FMFEE}円（仮）</small></div>
+    <div class="sechd"><b>${mb}月の利用料（試算）</b><small>1人 ${FMFEE}円（仮）</small></div>
     <div class="fmlines">${FMBILL.map(([d,w,t,n,k,abs])=>`<div class="fmline ${k?'off':''}"><span class="bd"><b>${d}</b>${rwd(realOf(d))}</span><span><b>${t}</b><small>${k==='stop'?'中止（雨）のため対象外':`チェックイン ${n}名${abs?`・欠席${abs}名は対象外`:''}`}${k==='first'?'<br>初回の受け入れは無料':''}</small></span><em>${k?'0円':(n*FMFEE).toLocaleString()+'円'}</em></div>`).join('')}</div>
     <div class="sechd"><b>保険料のしくみ</b></div>
     <ul class="ul fmrules">

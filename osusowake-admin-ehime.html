@@ -489,6 +489,41 @@ const p1=v=>v.toFixed(1)+'%';
 const stamp=()=>{const n=new Date();return `10/30 ${String(n.getHours()).padStart(2,'0')}:${String(n.getMinutes()).padStart(2,'0')}`};
 const len=s=>[...(s||'')].length;
 
+/* ===== 日付の自動更新 =====
+   画面のデータは「2026/10/30 を今日」とした暦で書かれている。表示するときだけ、開いた日の今日に合わせてずらす（参加者アプリと同じ方法）。
+   掲載中・終了などの判定は元の暦のまま動くので、見た目はいつ開いても10/30と同じ状態になる。日付をまたいだら自動で読み込み直す */
+const BASE_DAY=new Date(2026,9,30);
+const TODAY0=(()=>{const n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate())})();
+const DOFF=Math.round((TODAY0-BASE_DAY)/864e5);
+const shIso=(s,n=DOFF)=>{const m=/^(\d{4})-(\d{2})-(\d{2})(T.*)?$/.exec(s||'');if(!m)return s;return iso(new Date(+m[1],+m[2]-1,+m[3]+n))+(m[4]||'')};
+const unIso=s=>shIso(s,-DOFF);
+const fv=t=>t.type==='date'||t.type==='datetime-local'?unIso(t.value):t.value;
+const MD_RE=/(?<![\d/.:\-])(\d{1,2})\/(\d{1,2})(?![\d/])(?:([（(])([月火水木金土日])([）)]))?/g;
+function shiftText(t){
+  if(!DOFF)return t;
+  t=t.replace(/(?<![\d-])2026-\d{2}-\d{2}(?!\d)/g,a=>shIso(a));
+  t=t.replace(/(?:(2026)年)?(\d{1,2})月(\d{1,2})日(?:（([月火水木金土日])）)?/g,(a,y,m,d,w)=>{m=+m;d=+d;if(m<1||m>12||d<1||d>31)return a;const r=new Date(2026,m-1,d+DOFF);
+    return (y?`${r.getFullYear()}年`:'')+`${r.getMonth()+1}月${r.getDate()}日`+(w?`（${WD[r.getDay()]}）`:'')});
+  return t.replace(MD_RE,(a,m,d,l,w,r2)=>{m=+m;d=+d;if(m<1||m>12||d<1||d>31)return a;const r=new Date(w&&m<7?2027:2026,m-1,d+DOFF);return `${r.getMonth()+1}/${r.getDate()}`+(w?`${l}${WD[r.getDay()]}${r2}`:'')});
+}
+const SHIFTED=new WeakMap(),SHIFTED_IN=new WeakSet(),DATE_IN='input[type=date],input[type=datetime-local]';
+function shiftInputs(root){
+  const list=root.matches&&root.matches(DATE_IN)?[root]:[];
+  if(root.querySelectorAll)root.querySelectorAll(DATE_IN).forEach(e=>list.push(e));
+  list.forEach(e=>{if(SHIFTED_IN.has(e))return;SHIFTED_IN.add(e);e.value=shIso(e.value);['min','max'].forEach(k=>{const v=e.getAttribute(k);if(v)e.setAttribute(k,shIso(v))})});
+}
+function shiftNode(root){
+  if(!DOFF||!root)return;
+  if(root.nodeType===3)root=root.parentNode;if(!root||root.nodeType!==1)return;
+  shiftInputs(root);
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;
+  while((n=w.nextNode())){const pn=n.parentNode;if(!pn||/^(SCRIPT|STYLE|TEXTAREA)$/.test(pn.nodeName))continue;
+    if(SHIFTED.get(n)===n.data)continue;const s=shiftText(n.data);if(s!==n.data)n.data=s;SHIFTED.set(n,n.data)}
+}
+new MutationObserver(ms=>ms.forEach(m=>m.type==='characterData'?shiftNode(m.target):m.addedNodes.forEach(shiftNode)))
+  .observe(document.documentElement,{subtree:true,childList:true,characterData:true});
+setInterval(()=>{if(new Date().toDateString()!==TODAY0.toDateString())location.reload()},60000);
+
 const I={
   home:'<path d="M4 11 12 4l8 7v9H4z"/><path d="M10 20v-5h4v5"/>',
   idcard:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M6 16c.5-1.5 1.6-2 3-2s2.5.5 3 2M14 10h4M14 13h3"/>',
@@ -995,7 +1030,7 @@ function vPenalty(){
 function rosterRows(key){const r=ROSTER[key];return r.rows.map(([lid,s,e,mid,kids])=>{const [farm,area]=lInfo(lid),m=MEM[mid];return {lid,farm,area,s,e,mid,name:m[0],kana:m[1],birth:m[2],kids}})}
 function csvOf(key){const cell=v=>{v=String(v);return /[",\n]/.test(v)?`"${v.replace(/"/g,'""')}"`:v};
   const head=['参加日','募集ID','農園名','作業場所（市町）','作業開始','作業終了','会員ID','氏名','フリガナ','生年月日','同伴の子ども（人）'];
-  return [head,...rosterRows(key).map(r=>[key,r.lid,r.farm,r.area,r.s,r.e,r.mid,r.name,r.kana,r.birth,r.kids])].map(a=>a.map(cell).join(',')).join('\n')}
+  return shiftText([head,...rosterRows(key).map(r=>[key,r.lid,r.farm,r.area,r.s,r.e,r.mid,r.name,r.kana,r.birth,r.kids])].map(a=>a.map(cell).join(',')).join('\n'))}
 function vInsurance(){
   const key=S.insDate,R0=ROSTER[key],rows=rosterRows(key),dt=fromIso(key);
   const keys=Object.keys(ROSTER).sort();
@@ -1287,7 +1322,7 @@ function penAdd(id){const u=uById(id);const opts=PEN_TYPES.map((t,i)=>[t,i]).fil
     <label class="fld"><span>理由（必須・記録に残ります）</span><textarea class="inp" id="m-reason" style="min-height:60px" placeholder="例：農家さんの申し立てとチェックイン記録で確認"></textarea></label>
     <div class="callout" id="penCalc">${ic('alert')}<span>${penCalcText(u,opts[0][1])}</span></div>`,ok:'付与する',danger:true,
     onChange:()=>{const v=+document.querySelector('input[name=pt]:checked').value;$('#penCalc').innerHTML=`${ic('alert')}<span>${penCalcText(u,v)}</span>`},
-    onOk:()=>{const v=+document.querySelector('input[name=pt]:checked').value,r=$('#m-reason').value.trim(),ds=$('#m-date').value;if(!r){mErr('理由を入れてください');return false}if(!ds){mErr('日付を入れてください');return false}
+    onOk:()=>{const v=+document.querySelector('input[name=pt]:checked').value,r=$('#m-reason').value.trim(),ds=unIso($('#m-date').value);if(!r){mErr('理由を入れてください');return false}if(!ds){mErr('日付を入れてください');return false}
       const t=PEN_TYPES[v];u.pen.push(R(fromIso(ds),t[0],t[1],r,'にしむら'));let extra='';
       if(t[0]==='無断欠席'&&u.k==='p'){const from=u.rank;u.rank=Math.max(0,u.rank-2);extra=`・${RANKS[from]}→${RANKS[u.rank]}`}
       if(ptOf(u)>=3&&!restricted(u)){u.until=addD(TODAY,30);extra+=`・${md(u.until)}まで応募停止`}
@@ -1411,13 +1446,13 @@ function onField(e){
   if(e.isComposing)return;
   if(t.dataset.f){S[t.dataset.f]=t.value;if(t.dataset.f!=='tkNote'&&t.dataset.f!=='tkSt')render();return}
   if(t.dataset.nt){const k=t.dataset.nt,n=S.nt;
-    if(k==='p'||k==='f')n[k]=t.checked;else if(k==='area'){t.checked?n.areas.add(t.value):n.areas.delete(t.value)}else if(k==='rank'){t.checked?n.ranks.add(+t.value):n.ranks.delete(+t.value)}else n[k]=t.value;
+    if(k==='p'||k==='f')n[k]=t.checked;else if(k==='area'){t.checked?n.areas.add(t.value):n.areas.delete(t.value)}else if(k==='rank'){t.checked?n.ranks.add(+t.value):n.ranks.delete(+t.value)}else n[k]=fv(t);
     $('#ntErr')&&($('#ntErr').hidden=true);render();return}
   if(t.dataset.cp){const k=t.dataset.cp,c=S.cp;
     if(k==='area'){t.checked?c.areas.add(t.value):c.areas.delete(t.value)}else if(k==='crop'){t.checked?c.crops.add(t.value):c.crops.delete(t.value)}
-    else if(k==='type'){c.type=t.value;c.val=t.value==='mul'?'2':'20'}else c[k]=t.value;render();return}
+    else if(k==='type'){c.type=t.value;c.val=t.value==='mul'?'2':'20'}else c[k]=fv(t);render();return}
   if(t.dataset.ad){const k=t.dataset.ad,a=S.ad;
-    if(k==='area'){t.checked?a.areas.add(t.value):a.areas.delete(t.value)}else if(k==='crop'){t.checked?a.crops.add(t.value):a.crops.delete(t.value)}else a[k]=t.value;render();return}
+    if(k==='area'){t.checked?a.areas.add(t.value):a.areas.delete(t.value)}else if(k==='crop'){t.checked?a.crops.add(t.value):a.crops.delete(t.value)}else a[k]=fv(t);render();return}
   if(t.dataset.doc!=null&&e.type==='change'){const a=APPS.find(x=>x.id===S.farmSel),i=+t.dataset.doc;if(t.checked){if(!a.checked.includes(i))a.checked.push(i)}else a.checked=a.checked.filter(x=>x!==i);render();return}
   if(t.hasAttribute('data-pen')&&S.modal&&S.modal.onChange){S.modal.onChange();return}
   if(t.dataset.otp!=null&&S.login){const i=+t.dataset.otp,v=t.value.replace(/\D/g,'');
@@ -1437,4 +1472,5 @@ document.addEventListener('keydown',e=>{
 
 document.title='おすそわけ収穫 Iyo-Link 運営管理';
 render(true);
+shiftNode(document.body);
 </script>
